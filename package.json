@@ -4,7 +4,7 @@
   "description": "Check if a USDT or USDC payment screenshot is real, using the blockchain.",
   "license": "MIT",
   "author": "Martins Oyedele (https://www.wmars.live)",
-  "homepage": "https://confam-sooty.vercel.app",
+  "homepage": "https://confam.wmars.live",
   "repository": "github:oyedelemartins480-lab/confam",
   "private": true,
   "type": "module",

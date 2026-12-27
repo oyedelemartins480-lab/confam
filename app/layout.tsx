@@ -8,7 +8,7 @@ const nunito = localFont({ src: "./fonts/nunito.woff2", weight: "200 1000", disp
 const title = "Confam: is that crypto payment real?";
 const description = "Check any USDT or USDC payment screenshot on the blockchain before you hand anything over. Free, no account.";
 export const metadata: Metadata = {
-  metadataBase: new URL("https://confam-sooty.vercel.app"),
+  metadataBase: new URL("https://confam.wmars.live"),
   title, description,
   authors: [{ name: "Martins Oyedele", url: "https://www.wmars.live" }],
   openGraph: { type: "website", siteName: "Confam", locale: "en_NG", title, description, url: "/" },

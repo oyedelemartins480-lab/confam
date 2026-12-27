@@ -1,4 +1,4 @@
-[![Confam: is that payment real?](app/opengraph-image.png)](https://confam-sooty.vercel.app)
+[![Confam: is that payment real?](app/opengraph-image.png)](https://confam.wmars.live)
 
 # Confam
 
@@ -7,7 +7,7 @@
 
 Somebody shows you a screenshot and says they've sent the USDT. Confam checks the blockchain and tells you if it really reached your wallet, before you hand anything over.
 
-**[Try it live](https://confam-sooty.vercel.app)**. It's free and needs no account.
+**[Try it live](https://confam.wmars.live)**. It's free and needs no account.
 
 ![Three answers from Confam: payment confirmed, not paid to you, and no such transaction](docs/verdicts.png)
 
@@ -65,7 +65,7 @@ Run the tests with `npm test`. They use simulated blockchain replies, so they wo
 `POST /api/verify`, limited to about 20 checks a minute per visitor.
 
 ```bash
-curl https://confam-sooty.vercel.app/api/verify \
+curl https://confam.wmars.live/api/verify \
   -H "content-type: application/json" \
   -d '{"wallet": "YOUR_WALLET", "amount": "25", "hash": "TRANSACTION_ID"}'
 ```
