@@ -22,7 +22,7 @@ export function Footer() {
           </ul></nav>
           <nav aria-labelledby="foot-project"><h2 id="foot-project">Project</h2><ul>
             <li><a href={REPO}>Source code</a></li>
-            <li><a href={`${REPO}/issues/new`}>Report a problem</a></li>
+            <li><a href={`${REPO}/issues/new/choose`}>Report a problem</a></li>
           </ul></nav>
         </div>
         <a className="maker" href={PORTFOLIO} aria-label="Made by MARS. See the portfolio.">
