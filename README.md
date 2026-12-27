@@ -30,16 +30,9 @@ If a blockchain service is down, the answer is "couldn't check", never "fake".
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Screenshot] -->|read in the browser| B[Transaction ID]
-  B --> C["/api/verify"]
-  W[Your wallet and amount] --> C
-  C --> D[Tron]
-  C --> E[BSC, Ethereum, Polygon, Base, Arbitrum]
-  D --> F[Verdict]
-  E --> F
-```
+![Say what you expect, add the screenshot, get a straight answer](docs/how-it-works.png)
+
+The browser reads the transaction ID from the picture. The server looks that ID up on the matching blockchain, then compares the payment with your wallet and amount.
 
 The screenshot never leaves your device. Only the wallet address, the amount and the transaction ID are sent.
 
