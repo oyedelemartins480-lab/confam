@@ -42,7 +42,11 @@ export default function Home() {
   const resultRef = useRef<HTMLDivElement>(null);
   const job = useRef(0);
 
-  useEffect(() => setWallet(load("confam.wallet", "")), []);
+  // Never overwrite an address typed (or filled in) before the page finished loading.
+  useEffect(() => {
+    const typed = (document.getElementById("wallet") as HTMLInputElement | null)?.value;
+    setWallet((w) => w || typed || load("confam.wallet", ""));
+  }, []);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => { resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [verdict]);
 

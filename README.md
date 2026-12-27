@@ -2,6 +2,8 @@
 
 **Don't trust the screenshot. Check the chain.**
 
+**Live:** https://confam-sooty.vercel.app
+
 Upload a crypto payment screenshot. Confam reads the transaction ID on your device, looks it up on the blockchain and tells you whether the money really reached your wallet.
 
 ## Why
