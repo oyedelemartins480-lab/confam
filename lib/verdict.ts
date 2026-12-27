@@ -57,9 +57,7 @@ export function judge(lookups: Lookup[], walletHex: string, amount: string, now 
   ];
   const extra = { checks, chain: tx.chainName, explorerUrl: tx.explorerUrl, received, timestamp: tx.timestamp };
 
-  // Another chain that failed to answer could hold the real payment.
-  const unsure = !paysMe(tx) && lookups.some((l) => l.status === "error" || l.status === "pending");
-  if (unsure) return out("unknown", "Couldn't check every network", "Try again before deciding.", extra);
+  // An ID belongs to one network, so once it is found, other networks being down changes nothing.
   if (!tx.success) return out("rejected", "Payment failed", "Do not release anything.", extra);
   if (!tx.transfers.length) return out("rejected", "No USDT or USDC moved", "This may be a fake token or a different coin. Do not release anything.", extra);
   if (!mine.length) return out("rejected", "Not paid to you", "This is a real transaction, but the money went elsewhere. Do not release anything.", extra);

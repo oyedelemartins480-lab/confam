@@ -95,3 +95,20 @@ test("asks for fixes on bad input", async () => {
 test("repairs a misread b", () => {
   assert.equal(cleanHash(H.replace("b", "h")), H);
 });
+
+test("EVM: an outage on another network does not hide a wrong-wallet payment, but does block 'no such transaction'", async () => {
+  const net = (found: boolean) => (async (url: any, init: any) => {
+    if (/polygon|matic/.test(String(url))) return new Response("", { status: 403 });
+    const { method } = JSON.parse(init.body);
+    const hit = found && String(url).includes("bsc");
+    const results: Record<string, unknown> = {
+      eth_getTransactionReceipt: hit ? { status: "0x1", blockNumber: "0x64",
+        logs: [log(10n ** 18n, "cd".repeat(20), "0x55d398326f99059ff775485246999027b3197955")] } : null,
+      eth_getTransactionByHash: null, eth_blockNumber: "0xc8", eth_getBlockByNumber: { timestamp: "0x1" },
+    };
+    return new Response(JSON.stringify({ result: results[method] }));
+  }) as typeof fetch;
+  const wallet = "0x" + "ab".repeat(20);
+  assert.equal((await run(net(true), "1", wallet, "0x" + H)).title, "Not paid to you");
+  assert.equal((await run(net(false), "1", wallet, "0x" + H)).level, "unknown");
+});
