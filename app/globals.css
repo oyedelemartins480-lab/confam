@@ -86,7 +86,28 @@ details p { color: var(--muted); padding: 0 32px 22px 0; }
 .end-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: end; padding-top: 88px; }
 .end-grid > div { align-self: center; padding-bottom: 56px; } .end h2 { font-size: clamp(34px, 4.6vw, 54px); margin-bottom: 28px; }
 .end-grid > svg { width: 100%; overflow: visible; }
-.legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 24px; font-size: 16px; color: #c3cce0; } .legal a { padding-block: 10px; margin-block: -10px; }
+
+/* Footer, on every page */
+body { min-height: 100dvh; display: flex; flex-direction: column; } .page { flex: 1 0 auto; }
+.foot { background: #16213a; color: #fff; --focus: #ffc31f; }
+.foot-top { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 40px 56px; padding-block: 64px 56px; }
+.foot-top p { max-width: 34ch; margin-top: 8px; color: #c3cce0; }
+.foot h2 { font-size: 18px; letter-spacing: 0; font-weight: 900; margin-bottom: 6px; }
+.foot ul { list-style: none; } .foot li a { display: inline-flex; align-items: center; min-height: 44px; color: #c3cce0; font-weight: 700; text-decoration: none; }
+.foot li a:hover { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.maker { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; padding-block: 36px 44px; border-top: 2px solid #324062; text-decoration: none; }
+.maker-by { font-size: 22px; font-weight: 800; }
+.maker svg { height: 58px; width: auto; overflow: visible; }
+.maker path { fill: none; stroke: url(#mars-steel); stroke-width: 38; stroke-linecap: round; stroke-linejoin: round; }
+.maker-go { margin-left: auto; display: inline-flex; align-items: center; min-height: 52px; padding: 10px 22px; border: 2px solid #7886a3; border-radius: 14px; font-weight: 800; transition: background .15s, color .15s, border-color .15s; }
+.maker:hover .maker-go { background: var(--sun); border-color: var(--sun); color: var(--ink); }
+/* Hovering writes the logo out, like the intro on the portfolio. */
+.maker:is(:hover, :focus-visible) path { stroke-dasharray: 1; animation: write .5s calc(var(--i) * 90ms) cubic-bezier(.6, 0, .2, 1) backwards; }
+@keyframes write { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; } }
+
+.lost { background: var(--sun); color: #16213a; height: 100%; --btn: #16213a; --on-btn: #fff; --focus: #16213a; }
+.lost .wrap { padding-block: 0; } .lost h1 { font-size: clamp(38px, 6vw, 64px); margin-top: 48px; } .lost p { font-size: 19px; font-weight: 600; margin: 14px 0 26px; }
+.lost-art { width: min(340px, 90%); margin: 40px auto 0; }
 
 /* Checker */
 .check-wrap { width: min(560px, 100% - 40px); margin-inline: auto; }
@@ -125,6 +146,8 @@ details p { color: var(--muted); padding: 0 32px 22px 0; }
   .case-list button { font-size: 18px; }
   .check-scene { width: 162px; }
   .steps { gap: 44px; } .steps > li > svg { max-width: 260px; }
+  .foot-top { grid-template-columns: auto auto; justify-content: space-between; column-gap: 20px; padding-block: 48px 36px; } .foot li a { white-space: nowrap; } .foot-top > div { grid-column: 1 / -1; }
+  .maker { padding-block: 28px 36px; } .maker svg { height: 46px; } .maker-go { margin-left: 0; width: 100%; justify-content: center; }
   .end-grid { padding-top: 64px; gap: 0; } .end-grid > div { padding-bottom: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

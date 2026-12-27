@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DanfoScene, MarketScene, StepChain, StepScan, StepWallet } from "../components/art.tsx";
-import { Brand, REPO } from "../components/brand.tsx";
+import { Brand } from "../components/brand.tsx";
 import { Cases } from "../components/cases.tsx";
 import { EVM_CHAINS, TRON } from "../lib/chains.ts";
 
@@ -77,13 +77,12 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="end">
+      <section className="end">
         <div className="wrap end-grid">
           <div><h2>No alert, no goods. Confam am first.</h2><Link href="/check" className="btn sun">Check a payment</Link></div>
           <DanfoScene />
         </div>
-        <div className="wrap legal"><span>Confam reads public blockchain data only.</span><a href={REPO} target="_blank" rel="noreferrer">Source code on GitHub</a></div>
-      </footer>
+      </section>
     </>
   );
 }
