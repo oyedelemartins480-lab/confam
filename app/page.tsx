@@ -1,186 +1,89 @@
-"use client";
-import { useEffect, useRef, useState } from "react";
-import { extractHashes } from "../lib/extract.ts";
-import type { Verdict } from "../lib/verdict.ts";
+import Link from "next/link";
+import { DanfoScene, MarketScene, StepChain, StepScan, StepWallet } from "../components/art.tsx";
+import { Brand, REPO } from "../components/brand.tsx";
+import { Cases } from "../components/cases.tsx";
+import { EVM_CHAINS, TRON } from "../lib/chains.ts";
 
-type Errors = { wallet?: string; amount?: string; hash?: string; form?: string };
-type Seen = Record<string, number>;
+const STEPS = [
+  { Art: StepWallet, title: "Say what you expect", text: "Paste your own wallet address and the amount the customer should pay." },
+  { Art: StepScan, title: "Add the screenshot", text: "Confam finds the transaction ID in the picture. You can paste the ID or a link instead." },
+  { Art: StepChain, title: "Get a straight answer", text: "It looks up the ID on the blockchain and tells you to release, wait or refuse." },
+];
+const NETWORKS = [TRON, ...EVM_CHAINS].map((c) => ({ name: c.name, tokens: [...new Set(Object.values(c.tokens).map((t) => t.symbol))].join(", ") }));
+const FAQ = [
+  ["Do you keep my screenshot?", "No. The picture is read inside your browser and never uploaded. Only your wallet address, the amount and the transaction ID are sent, so the lookup can run."],
+  ["Is it safe to enter my wallet address?", "Yes. It’s the same address you give customers so they can pay you. Confam never asks for a seed phrase, private key or password. Don’t give those to anybody."],
+  ["What if the screenshot has no transaction ID?", "Ask the sender for the full ID or the explorer link. Transfers inside one exchange may not have an ID at all, so check your balance in the app."],
+  ["Can it check a naira bank transfer?", "No. Bank transfers aren’t on a blockchain. Confirm those in your bank app."],
+  ["What does it cost?", "Nothing, and you don’t need an account."],
+];
 
-const load = <T,>(key: string, fallback: T): T => {
-  try { return JSON.parse(localStorage.getItem(key) ?? "") as T; } catch { return fallback; }
-};
-const save = (key: string, value: unknown) => {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
-};
-// Small text reads badly, so enlarge the picture before reading it.
-async function enlarge(file: File): Promise<Blob | File> {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(3, Math.max(1, 2400 / img.width), 6000 / img.height);
-  if (scale <= 1) return file;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.width * scale);
-  canvas.height = Math.round(img.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return new Promise((done) => canvas.toBlob((b) => done(b ?? file), "image/png"));
-}
-
-const ICON = { verified: "✓", caution: "!", wait: "…", rejected: "✕", unknown: "?" } as const;
-
-export default function Home() {
-  const [wallet, setWallet] = useState("");
-  const [amount, setAmount] = useState("");
-  const [hash, setHash] = useState("");
-  const [preview, setPreview] = useState("");
-  const [reading, setReading] = useState<number | null>(null);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
-  const [verdict, setVerdict] = useState<Verdict | null>(null);
-  const [repeat, setRepeat] = useState<number | null>(null);
-  const resultRef = useRef<HTMLDivElement>(null);
-  const job = useRef(0);
-
-  // Never overwrite an address typed (or filled in) before the page finished loading.
-  useEffect(() => {
-    const typed = (document.getElementById("wallet") as HTMLInputElement | null)?.value;
-    setWallet((w) => w || typed || load("confam.wallet", ""));
-  }, []);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  useEffect(() => { resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [verdict]);
-
-  async function readImage(file?: File | null) {
-    if (!file?.type.startsWith("image/")) return;
-    const id = ++job.current;
-    setPreview(URL.createObjectURL(file));
-    setVerdict(null); setHash(""); setNote(""); setErrors({}); setReading(0);
-    try {
-      const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("eng", 1, {
-        workerPath: "/ocr/worker.min.js", corePath: "/ocr", langPath: "/ocr",
-        logger: (m) => { if (m.status === "recognizing text" && id === job.current) setReading(Math.round(m.progress * 100)); },
-      });
-      const { data } = await worker.recognize(await enlarge(file));
-      await worker.terminate();
-      if (id !== job.current) return;
-      const { hashes, truncated } = extractHashes(data.text);
-      if (hashes.length) {
-        setHash(hashes[0]);
-        setNote(hashes.length > 1 ? "More than one ID found. Make sure this is the transaction ID." : "ID found. Compare it with the screenshot, since reading can miss a character.");
-      } else {
-        setNote(truncated
-          ? "The screenshot only shows part of the ID. Ask the sender for the full ID or the explorer link."
-          : "No transaction ID found. Ask the sender for it and paste it below. Exchange-to-exchange transfers may have none: check your own balance.");
-      }
-    } catch {
-      if (id === job.current) setNote("Couldn't read the image. Check your connection, or paste the ID below.");
-    } finally {
-      if (id === job.current) setReading(null);
-    }
-  }
-
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const file = [...(e.clipboardData?.files ?? [])][0];
-      if (file) { e.preventDefault(); readImage(file); }
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, []);
-
-  async function check(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setErrors({}); setVerdict(null); setRepeat(null);
-    try {
-      const res = await fetch("/api/verify", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ wallet, amount, hash }), signal: AbortSignal.timeout(30_000),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        setErrors({ [data.field]: data.error });
-        document.getElementById(data.field)?.focus();
-        return;
-      }
-      save("confam.wallet", wallet.trim());
-      // Remember confirmed payments on this device to catch a reused screenshot.
-      const seen = load<Seen>("confam.seen", {});
-      const key = data.hash.replace(/^0x/, "");
-      setRepeat(seen[key] ?? null);
-      if (data.verdict.level === "verified" && !seen[key]) save("confam.seen", { ...seen, [key]: Date.now() });
-      setVerdict(data.verdict);
-    } catch {
-      setErrors({ form: "No connection to the checker. This says nothing about the payment. Try again." });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const edit = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    set(e.target.value); setVerdict(null); setErrors({});
-  };
-  const level = repeat && verdict?.level === "verified" ? "caution" : verdict?.level;
-
+export default function Landing() {
   return (
-    <main>
-      <header>
-        <p className="brand">Confam<span>.</span></p>
-        <h1>Don’t trust the screenshot. Check the chain.</h1>
-        <p className="muted">For USDT and USDC payments. Your screenshot stays on your phone.</p>
-      </header>
-
-      <form onSubmit={check} noValidate>
-        <label htmlFor="wallet">Your wallet address</label>
-        <input id="wallet" value={wallet} onChange={edit(setWallet)} placeholder="T… or 0x…" autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!errors.wallet} />
-        <p className={errors.wallet ? "error" : "hint"}>{errors.wallet ?? "The address you asked to be paid into. Get it from your own wallet app."}</p>
-
-        <label htmlFor="amount">Amount you expect (USDT or USDC)</label>
-        <input id="amount" value={amount} onChange={edit(setAmount)} inputMode="decimal" placeholder="25.00" autoComplete="off" aria-invalid={!!errors.amount} />
-        {errors.amount && <p className="error">{errors.amount}</p>}
-
-        <p className="label">Payment screenshot</p>
-        <label className="drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); readImage(e.dataTransfer.files[0]); }}>
-          <input type="file" accept="image/*" className="sr" onChange={(e) => { readImage(e.target.files?.[0]); e.target.value = ""; }} />
-          {preview ? <img src={preview} alt="Screenshot you chose" /> : <span className="plus" aria-hidden>↑</span>}
-          <strong>{preview ? "Choose another screenshot" : "Upload screenshot"}</strong>
-        </label>
-        <p className="hint" role="status">
-          {reading !== null ? `Reading screenshot… ${reading}%` : note}
-        </p>
-
-        <label htmlFor="hash">Transaction ID or explorer link</label>
-        <textarea id="hash" rows={3} value={hash} onChange={edit(setHash)} autoCapitalize="off" spellCheck={false} aria-invalid={!!errors.hash} />
-        {errors.hash && <p className="error">{errors.hash}</p>}
-
-        {errors.form && <p className="error" role="alert">{errors.form}</p>}
-        <div className="cta">
-          <button disabled={busy || reading !== null}>{busy ? "Checking the blockchain…" : "Check payment"}</button>
+    <>
+      <div className="hero">
+        <header className="wrap nav">
+          <Brand />
+          <nav aria-label="Main"><a href="#cases">Tricks it catches</a><a href="#how">How it works</a><a href="#questions">Questions</a></nav>
+          <Link href="/check" className="btn small">Check a payment</Link>
+        </header>
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <h1>Anybody can show you a screenshot.</h1>
+            <p>Confam checks the blockchain and tells you if the USDT or USDC really reached your wallet, before you hand anything over.</p>
+            <Link href="/check" className="btn">Check a payment</Link>
+          </div>
+          <MarketScene className="scene" />
         </div>
-      </form>
+      </div>
 
-      {verdict && level && (
-        <section ref={resultRef} className={`result ${level}`} aria-live="polite">
-          <span className="badge" aria-hidden>{ICON[level]}</span>
-          <h2>{repeat && verdict.level === "verified" ? "Already checked before" : verdict.title}</h2>
-          <p>{repeat && verdict.level === "verified"
-            ? `You confirmed this same payment on ${new Date(repeat).toLocaleString()}. Don’t deliver twice.`
-            : verdict.advice}</p>
-          {verdict.checks.length > 0 && (
-            <ul>
-              {verdict.checks.map((c) => (
-                <li key={c.label}>
-                  <span className={c.ok === false ? "mark bad" : c.ok ? "mark good" : "mark"}>{c.ok === false ? "✕" : c.ok ? "✓" : "?"}</span>
-                  <div><strong>{c.label}</strong><small>{c.detail}</small></div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {verdict.explorerUrl && <a href={verdict.explorerUrl} target="_blank" rel="noreferrer">View on block explorer</a>}
+      <main>
+        <section id="cases" className="wrap block">
+          <h2>Five payments, one identical screenshot</h2>
+          <p className="lead">You can’t spot the difference by looking. Pick a story to see what Confam would say.</p>
+          <Cases />
         </section>
-      )}
 
-      <footer className="muted">Confam only reads public blockchain data. It never asks for your keys or password. It can’t tell who sent a payment, so use a fresh amount or address per order when you can.</footer>
-    </main>
+        <section id="how" className="how"><div className="wrap block">
+          <h2>Check it while the customer waits</h2>
+          <ol className="steps">
+            {STEPS.map(({ Art, title, text }, i) => (
+              <li key={title}><Art /><h3><span>{i + 1}</span>{title}</h3><p>{text}</p></li>
+            ))}
+          </ol>
+        </div></section>
+
+        <section className="wrap block split">
+          <div>
+            <h2>Where it looks</h2>
+            <table>
+              <thead><tr><th scope="col">Network</th><th scope="col">Coins</th></tr></thead>
+              <tbody>{NETWORKS.map((n) => <tr key={n.name}><td>{n.name}</td><td>{n.tokens}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div>
+            <h2>What it can’t tell you</h2>
+            <ul className="limits">
+              <li><strong>Who sent the money.</strong> Two customers could claim one payment. Ask each for a slightly different amount, like 25.03.</li>
+              <li><strong>What another phone has checked.</strong> Reused payments are remembered only on the device you checked them with.</li>
+              <li><strong>Transfers inside one exchange.</strong> These may never touch the blockchain. Trust your balance.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="questions" className="wrap block faq">
+          <h2>Questions people ask</h2>
+          <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </section>
+      </main>
+
+      <footer className="end">
+        <div className="wrap end-grid">
+          <div><h2>No alert, no goods. Confam am first.</h2><Link href="/check" className="btn sun">Check a payment</Link></div>
+          <DanfoScene />
+        </div>
+        <div className="wrap legal"><span>Confam reads public blockchain data only.</span><a href={REPO} target="_blank" rel="noreferrer">Source code on GitHub</a></div>
+      </footer>
+    </>
   );
 }

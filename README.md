@@ -33,6 +33,8 @@ npm test
 No database and no paid services. Optionally set `TRONGRID_API_KEY` (see `.env.example`).
 
 ## How it works
+- `app/page.tsx`: landing page; `app/check`: the checker
+- `components/art.tsx`: every illustration, drawn as SVG
 - `lib/extract.ts`: finds the ID in OCR text or an explorer link
 - `lib/lookup.ts`: reads Tron (TronGrid) and EVM chains (public RPC)
 - `lib/verdict.ts`: the decision rules
@@ -44,3 +46,6 @@ No database and no paid services. Optionally set `TRONGRID_API_KEY` (see `.env.e
 - Exchange-to-exchange transfers may never appear on-chain.
 - Reuse detection is per device only.
 - No Solana or TON yet, and no naira bank transfers.
+
+## Font
+Nunito, self-hosted under the SIL Open Font License (`app/fonts/OFL.txt`).
